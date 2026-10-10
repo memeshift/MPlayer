@@ -3927,8 +3927,28 @@ function makeFlick() {
     start(y) { samples = [{ y, t: performance.now() }]; },
     move(y)  { samples.push({ y, t: performance.now() }); },
     // dir: +1 for a downward flick, -1 for upward. dy: signed distance dragged.
-    isFlick(dir, dy) { return Math.abs(dy) >= FLICK_MIN_PX && speed() * dir >= FLICK_MIN_SPEED; }
+    isFlick(dir, dy) { return Math.abs(dy) >= FLICK_MIN_PX && speed() * dir >= FLICK_MIN_SPEED; },
+    velocity: speed
   };
+}
+
+/* After a committed flick, slide the panel the rest of the way starting at the
+   speed the finger was moving, instead of the fixed 0.28s CSS timing. Call it
+   just before setting the final transform. remainingPx is how far is left to
+   travel, speed the release velocity in px/ms (either sign).
+   Duration scales with remaining distance / speed (clamped to 160-340ms) and the
+   ease-out curve's opening slope is chosen so the first frames move at roughly
+   finger speed. The inline overrides are cleared afterwards so button-driven
+   open/close keep the normal CSS timing. Skipped for reduced-motion users. */
+function flickTransition(el, remainingPx, speed) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const v = Math.abs(speed), d = Math.abs(remainingPx);
+  if (!v || !d) return;
+  const ms = Math.round(Math.min(340, Math.max(160, 1.5 * d / v)));
+  const slope = Math.min(3, Math.max(0.3, v * ms / d));  // start speed relative to average speed
+  el.style.transitionDuration = ms + 'ms';
+  el.style.transitionTimingFunction = `cubic-bezier(0.2, ${(0.2 * slope).toFixed(2)}, 0.2, 1)`;
+  setTimeout(() => { el.style.transitionDuration = ''; el.style.transitionTimingFunction = ''; }, ms + 60);
 }
 
 /* Swipe up from the title/artist area to reveal notes */
@@ -3962,7 +3982,9 @@ function makeFlick() {
     dragging = false;
     notes.classList.remove('dragging');
     const endY = (e.changedTouches[0] || {}).clientY ?? startY;
-    if (endY - startY < -80 || flick.isFlick(-1, endY - startY)) {
+    const dy = endY - startY, flicked = flick.isFlick(-1, dy);
+    if (dy < -80 || flicked) {
+      if (flicked) flickTransition(notes, notes.offsetHeight + Math.min(0, dy), flick.velocity());
       openNotesView();
     } else {
       closeNotesView();
@@ -4004,7 +4026,9 @@ function makeFlick() {
     if (!dragging) return;
     dragging = false;
     notes.classList.remove('dragging');
-    if (dragY > 100 || flick.isFlick(1, dragY)) {
+    const flicked = flick.isFlick(1, dragY);
+    if (dragY > 100 || flicked) {
+      if (flicked) flickTransition(notes, notes.offsetHeight - dragY, flick.velocity());
       closeNotesView();
     } else {
       openNotesView();
@@ -4046,7 +4070,9 @@ function makeFlick() {
     if (!dragging) return;
     dragging = false;
     notes.classList.remove('dragging');
-    if (dragY > 100 || flick.isFlick(1, dragY)) {
+    const flicked = flick.isFlick(1, dragY);
+    if (dragY > 100 || flicked) {
+      if (flicked) flickTransition(notes, notes.offsetHeight - dragY, flick.velocity());
       closeNotesView();
     } else {
       openNotesView();
@@ -4084,7 +4110,9 @@ function makeFlick() {
     if (!dragging) return;
     dragging = false;
     nv.classList.remove('dragging');
-    if (dragY > 120 || flick.isFlick(1, dragY)) {
+    const flicked = flick.isFlick(1, dragY);
+    if (dragY > 120 || flicked) {
+      if (flicked) flickTransition(nv, nv.offsetHeight - dragY, flick.velocity());
       closeNowView();
     } else {
       nv.style.transform = 'translateY(0)';
