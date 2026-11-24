@@ -110,7 +110,7 @@ if ($base === '') {
 // filesystems reject) — keep accented/non-ASCII letters rather than
 // dropping them, so e.g. "édition" doesn't become "dition".
 $base = preg_replace('#[\x00-\x1F/\\\\:*?"<>|]#u', '', $base);
-$base = trim(preg_replace('/\s+/u', ' ', $base));
+$base = ltrim(trim(preg_replace('/\s+/u', ' ', $base)), '. ');
 if ($base === '' || $base === '.' || $base === '..') $base = $token;
 $base = mb_substr($base, 0, 150);
 
