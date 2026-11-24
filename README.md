@@ -194,6 +194,8 @@ poison the reset link emailed to the site owner.
 `SETUP_CODE` enables `setup.php` (step 6) and is what stops a passer-by claiming the admin
 account before its owner does. Set it **before** uploading, not after.
 
+Replace all three `CHANGE-ME` suffixes in the `.mplayer-*` file paths with one random string of your own (`php -r "echo bin2hex(random_bytes(8));"` makes one).
+
 `MUSIC_DIR` needs no change in a normal install — it defaults to the `music/` folder next
 to `index.html`. Only set an absolute path if you move that folder:
 

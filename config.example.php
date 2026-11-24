@@ -51,18 +51,18 @@ define('SETUP_CODE', '');
 // top of that. Generate the file itself by hand — see README for the
 // one-time `php -r "echo password_hash(...)"` command; there is no web
 // endpoint that creates or edits it.
-define('CREDENTIALS_FILE', dirname(__DIR__) . '/.mplayer-admin-3b3e77d59cce3312.json');
+define('CREDENTIALS_FILE', dirname(__DIR__) . '/.mplayer-admin-CHANGE-ME.json');
 
 // ── Site settings file: JSON, holds admin-editable social links and
 //    player design (colors/background). Public-facing values only (no
 //    secrets), but kept alongside CREDENTIALS_FILE outside the webroot
 //    for consistency with the rest of the admin state. ──
-define('SITE_SETTINGS_FILE', dirname(__DIR__) . '/.mplayer-site-settings-3b3e77d59cce3312.json');
+define('SITE_SETTINGS_FILE', dirname(__DIR__) . '/.mplayer-site-settings-CHANGE-ME.json');
 
 // ── Track order file: JSON array of filenames, the admin-set play order
 //    used by both scan.php (public player) and library_actions.php (admin
 //    list). Same outside-webroot pattern as the files above. ──
-define('TRACK_ORDER_FILE', dirname(__DIR__) . '/.mplayer-track-order-3b3e77d59cce3312.json');
+define('TRACK_ORDER_FILE', dirname(__DIR__) . '/.mplayer-track-order-CHANGE-ME.json');
 
 /* Sort $tracks (each with a rawurlencode'd 'file' key) by their position in
    TRACK_ORDER_FILE (a flat JSON array of filenames). Tracks not listed there
