@@ -191,20 +191,55 @@ function mp_lockfile(string $bucket): string {
     return dirname(CREDENTIALS_FILE) . '/.mplayer-lock-' . $bucket . '-' . md5($ip) . '.json';
 }
 
+// Counter resets after 15 idle minutes, so old failures don't make one
+// typo trigger the longest lock.
+function mp_lock_read(string $f): array {
+    $data = @json_decode((string)@file_get_contents($f), true) ?: [];
+    if (time() - ($data['last'] ?? 0) > 900) return ['count' => 0, 'until' => 0];
+    return $data;
+}
+
 function mp_login_attempt_allowed(string $bucket = 'login'): bool {
-    $f = mp_lockfile($bucket);
-    $data = @json_decode((string)@file_get_contents($f), true) ?: ['count' => 0, 'until' => 0];
+    $data = mp_lock_read(mp_lockfile($bucket));
     return time() >= ($data['until'] ?? 0);
 }
 
 function mp_login_record_failure(string $bucket = 'login'): void {
     $f = mp_lockfile($bucket);
-    $data = @json_decode((string)@file_get_contents($f), true) ?: ['count' => 0, 'until' => 0];
+    $data = mp_lock_read($f);
     $n = ($data['count'] ?? 0) + 1;
     $data['count'] = $n;
     $lock = $n >= 15 ? 900 : ($n >= 10 ? 300 : ($n >= 5 ? 60 : 0));
     $data['until'] = $lock ? time() + $lock : 0;
+    $data['last'] = time();
     @file_put_contents($f, json_encode($data), LOCK_EX);
+}
+
+/* ── Password blocklist, shared by setup.php and reset-password.php ──
+   Pattern-based rather than a literal list: strips leading/trailing digits
+   and symbols, so "Password2024!" is caught along with "password123". */
+
+const MP_COMMON_WORDS = [
+    'password', 'passw0rd', 'qwerty', 'letmein', 'welcome', 'admin',
+    'administrator', 'iloveyou', 'monkey', 'dragon', 'football', 'baseball',
+    'sunshine', 'princess', 'master', 'shadow', 'superman', 'batman',
+    'trustno1', 'login', 'changeme', 'secret', 'hello', 'freedom',
+    'whatever', 'test', 'abc', 'music', 'player', 'mplayer',
+];
+
+function mp_password_too_common(string $pw, string $username = ''): bool {
+    $p = strtolower($pw);
+    if (strlen($username) >= 3 && str_contains($p, strtolower($username))) return true;
+    $site = strtolower(mp_site_name());
+    if (strlen($site) >= 4 && str_contains($p, $site)) return true;
+    if (count(array_unique(str_split($p))) <= 3) return true;               // aaaaaaaaaaaa, 121212121212
+    foreach (['01234567890123456789', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiopasdfghjklzxcvbnm'] as $seq) {
+        if (str_contains($seq, $p) || str_contains(strrev($seq), $p)) return true;
+    }
+    $core = preg_replace('/^[\d\W_]+|[\d\W_]+$/', '', $p);
+    if ($core === '') return true;                                           // only digits/symbols
+    $words = implode('|', array_map('preg_quote', MP_COMMON_WORDS));
+    return (bool) preg_match('/^(?:' . $words . ')+$/', $core);             // passwordpassword, adminadmin
 }
 
 function mp_login_record_success(string $bucket = 'login'): void {

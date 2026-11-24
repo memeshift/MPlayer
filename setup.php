@@ -64,6 +64,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Enter a valid email address — password resets are sent there.';
     } elseif (strlen($pass) < 12) {
         $error = 'Password must be at least 12 characters.';
+    } elseif (mp_password_too_common($pass, $user)) {
+        $error = 'That password is too easy to guess — please choose another.';
     } elseif ($pass !== $confirm) {
         $error = 'The two passwords do not match.';
     } else {

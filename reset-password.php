@@ -20,14 +20,6 @@ if (!empty($_SERVER['HTTPS'])) {
 
 mp_session_start();
 
-// A short blocklist of trivially-guessed passwords — length + lockout do
-// most of the real work here; this just catches the obvious cases without
-// a live breached-password API dependency this app has never needed.
-const COMMON_PASSWORDS = [
-    'password123', '123456789012', 'qwertyuiopas', 'letmein12345',
-    'password1234', 'admin12345678', 'welcome123456',
-];
-
 function mp_valid_token(?array $creds, string $token): bool {
     if (!$creds || empty($creds['reset_token_hash']) || empty($creds['reset_expires'])) return false;
     if ($creds['reset_expires'] < time()) return false;
@@ -53,8 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $tokenValid) {
             $error = 'Passwords do not match.';
         } elseif (strlen($pw) < 12) {
             $error = 'Password must be at least 12 characters.';
-        } elseif (in_array(strtolower($pw), COMMON_PASSWORDS, true)) {
-            $error = 'That password is too common — please choose another.';
+        } elseif (mp_password_too_common($pw, (string)($creds['username'] ?? ''))) {
+            $error = 'That password is too easy to guess — please choose another.';
         } else {
             $creds['password_hash'] = password_hash($pw, PASSWORD_DEFAULT);
             $creds['session_version'] = ($creds['session_version'] ?? 0) + 1; // logs out every other session
