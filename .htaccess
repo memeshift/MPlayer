@@ -3,6 +3,7 @@
 # Requires mod_headers and mod_rewrite (standard on all shared PHP hosts).
 
 Options -Indexes
+DirectoryIndex index.php index.html
 
 # ── Security headers ──────────────────────────────────────────────────────
 <IfModule mod_headers.c>
