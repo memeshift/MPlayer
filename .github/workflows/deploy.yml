@@ -17,9 +17,9 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Deploy to music.memeshift.com
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST_MUSIC }}
           username: ${{ secrets.FTP_USER_MUSIC }}
@@ -35,9 +35,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'test'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Deploy to test.memeshift.com
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST_TEST }}
           username: ${{ secrets.FTP_USER_TEST }}
@@ -56,9 +56,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'production'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Deploy to sxseplayer.memeshift.com
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST_SXSE }}
           username: ${{ secrets.FTP_USER_SXSE }}
@@ -70,7 +70,7 @@ jobs:
             **/.git*/**
             **/.github/**
       - name: Deploy to maumo.memeshift.com
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST_MAUMO }}
           username: ${{ secrets.FTP_USER_MAUMO }}
