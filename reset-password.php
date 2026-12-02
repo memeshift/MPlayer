@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $tokenValid) {
                 $body = "Your " . mp_site_name() . " admin password was just changed.\n\n"
                       . "If this wasn't you, someone may have access to your reset email — "
                       . "check your account immediately.";
-                @mail($creds['email'], mp_site_name() . ' — password changed', $body);
+                mp_send_mail($creds['email'], mp_site_name() . ' — password changed', $body);
             }
 
             mp_log_event('reset_completed');

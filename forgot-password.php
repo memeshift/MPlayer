@@ -50,12 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // on this very request and using it would let someone poison
             // the reset link sent to the real admin's inbox.
             $link = rtrim(APP_BASE_URL, '/') . '/reset-password.php?token=' . urlencode($token);
-            $fromHost = parse_url(APP_BASE_URL, PHP_URL_HOST) ?: 'localhost';
 
             $body = "A password reset was requested for your " . mp_site_name() . " admin account.\n\n"
                   . "Reset your password (link valid for 30 minutes, single use):\n$link\n\n"
                   . "If you didn't request this, you can ignore this email — your password will not change.";
-            @mail($creds['email'], mp_site_name() . ' — password reset', $body, "From: no-reply@$fromHost");
+            mp_send_mail($creds['email'], mp_site_name() . ' — password reset', $body);
 
             mp_log_event('reset_requested');
         } else {
@@ -65,10 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mp_login_record_failure('reset'); // counts every request, matched or not — rate-limits this endpoint itself
     }
 
-    // Constant-ish response time regardless of branch taken above.
+    // Constant-ish response time regardless of branch taken above. The floor
+    // must exceed a normal SMTP send (1–3 s), or timing reveals a match.
     $elapsed = microtime(true) - $start;
-    if ($elapsed < 0.3) {
-        usleep((int)((0.3 - $elapsed) * 1_000_000));
+    if ($elapsed < 5) {
+        usleep((int)((5 - $elapsed) * 1_000_000));
     }
 }
 

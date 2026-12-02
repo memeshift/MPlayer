@@ -257,3 +257,51 @@ function mp_log_event(string $event): void {
     );
     @file_put_contents(dirname(CREDENTIALS_FILE) . '/.mplayer-audit.log', $line, FILE_APPEND | LOCK_EX);
 }
+
+/* ── Outgoing mail: authenticated SMTP (STARTTLS + AUTH LOGIN) when SMTP_HOST
+   is set in config.php, otherwise PHP mail(). Plain-text bodies only. ── */
+
+function mp_send_mail(string $to, string $subject, string $body): bool {
+    $host = parse_url(APP_BASE_URL, PHP_URL_HOST) ?: 'localhost';
+
+    if (!defined('SMTP_HOST') || SMTP_HOST === '') {
+        $ok = @mail($to, $subject, $body, "From: no-reply@$host");
+    } else {
+        $fp = @stream_socket_client('tcp://' . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 10);
+        $ok = false;
+        if ($fp) {
+            stream_set_timeout($fp, 10);
+            // Sends one line (or nothing), reads the reply through any "250-" continuation lines.
+            $cmd = function (?string $line, int $expect) use ($fp): bool {
+                if ($line !== null) fwrite($fp, $line . "\r\n");
+                do { $resp = fgets($fp, 1024); } while ($resp !== false && ($resp[3] ?? ' ') === '-');
+                return $resp !== false && (int) $resp === $expect;
+            };
+            // Base64 body: no dot-stuffing or line-length rules to get wrong.
+            $data = 'From: ' . SMTP_USER . "\r\n"
+                  . "To: $to\r\n"
+                  . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\n"
+                  . 'Date: ' . date('r') . "\r\n"
+                  . 'Message-ID: <' . bin2hex(random_bytes(16)) . "@$host>\r\n"
+                  . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+                  . chunk_split(base64_encode($body));
+            $ok = $cmd(null, 220)
+               && $cmd("EHLO $host", 250)
+               && $cmd('STARTTLS', 220)
+               && stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)
+               && $cmd("EHLO $host", 250)
+               && $cmd('AUTH LOGIN', 334)
+               && $cmd(base64_encode(SMTP_USER), 334)
+               && $cmd(base64_encode(SMTP_PASS), 235)
+               && $cmd('MAIL FROM:<' . SMTP_USER . '>', 250)
+               && $cmd("RCPT TO:<$to>", 250)
+               && $cmd('DATA', 354)
+               && $cmd($data . '.', 250);
+            $cmd('QUIT', 221);
+            fclose($fp);
+        }
+    }
+
+    if (!$ok) mp_log_event('mail_failed');
+    return $ok;
+}

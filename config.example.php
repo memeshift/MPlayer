@@ -32,6 +32,18 @@ define('ART_CACHE_TTL',   86400);  // 24 hrs — album art images
 //    using it would let someone poison the link sent to the real admin. ──
 define('APP_BASE_URL', 'https://example.com');
 
+// ── Outgoing mail (password-reset emails) ─────────────────────────────
+// Leave SMTP_HOST empty to send with PHP mail(), which often lands in spam
+// unless this server is allowed to send for your domain (SPF/DKIM).
+// Fill these in to send through a real mailbox instead. SMTP_USER is both
+// the login and the From address. Port 587 with STARTTLS only.
+// Example (Proton): smtp.protonmail.ch, 587, noreply@yourdomain.com,
+// and an SMTP token from Proton → Settings → IMAP/SMTP (not your login password).
+define('SMTP_HOST', '');
+define('SMTP_PORT', 587);
+define('SMTP_USER', '');
+define('SMTP_PASS', '');
+
 // ── Product name shown before anyone sets a site name in Settings ──
 define('MP_DEFAULT_SITE_NAME', 'MPlayer');
 

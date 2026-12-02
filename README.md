@@ -377,7 +377,7 @@ common first-install problem.
 
 `/login.php` links to `/forgot-password.php`. It emails a single-use link (valid 30 minutes) to the address in the credentials file — never to an address typed into the form — and responds identically whether or not the identifier matched, so it can't be used to check whether an account exists. Completing a reset invalidates every other logged-in session immediately.
 
-**Email deliverability isn't guaranteed out of the box** — reset emails go through PHP's `mail()`, which depends on this domain already having working SPF/DKIM (it likely does, since WordPress mail already flows through it, but send yourself a real test reset and check spam before relying on it).
+**Email deliverability isn't guaranteed out of the box** — by default reset emails go through PHP's `mail()`, which only reaches the inbox if this server is allowed to send for your domain (SPF/DKIM). If your domain's email is hosted elsewhere (Proton, Gmail, etc.), fill in the `SMTP_*` settings in `config.php` so mail is sent through that mailbox instead. Either way, send yourself a real test reset and check spam before relying on it. Failed sends are recorded as `mail_failed` in the audit log.
 
 ### Security measures built in
 
